@@ -1,10 +1,10 @@
 [project]
 name = "pydantic-ai-readonly-sql"
-version = "0.1.1"
+version = "0.1.2"
 description = "Read-only SQL capability for Pydantic AI. Tables and columns enforced by the database, budgets that cover a whole code mode run."
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [{ name = "Elite Product LLC" }]
 dependencies = ["pydantic-ai-slim>=2.80", "typing-extensions"]
 
