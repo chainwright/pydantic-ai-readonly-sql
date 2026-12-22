@@ -50,7 +50,7 @@ Asked which city spent the most, Claude Haiku 5.5 read the schema and then wrote
 
 ## Tests
 
-`pytest` runs 22 tests in about a second. Pydantic AI, code mode's interpreter and SQLite are the real ones; the calls a hostile model would make are written out by hand. I also broke the protections one at a time, twelve of them, and each break fails at least one test.
+`pytest` runs 27 tests in about a second. Pydantic AI, code mode's interpreter and SQLite are the real ones; the calls a hostile model would make are written out by hand. I also broke the protections one at a time, thirteen of them, and each break fails at least one test.
 
 ## Limits
 

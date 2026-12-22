@@ -101,7 +101,8 @@ class Guarded:
             return PolicyViolation(
                 "Query touches a table or column this tool does not expose. "
                 "Call describe_schema and select only the columns listed there; "
-                "SELECT * fails when a table has columns outside the policy."
+                "SELECT * fails when a table has columns outside the policy. "
+                "Text values go in single quotes."
             )
         if "interrupted" in msg:
             return PolicyViolation(

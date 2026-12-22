@@ -159,6 +159,36 @@ def split_statements(sql: str) -> list[str]:
     return [p.strip() for p in parts if p.strip()]
 
 
+def quote_identifiers(sql: str) -> str:
+    """Turn "name" into `name`.
+
+    SQLite reads a double-quoted name that matches no column as a string, so
+    `SELECT "ssn"` was refused while `SELECT "made_up"` came back as text: a way to
+    find hidden columns by guessing. Backticks are always a name, never a string.
+    """
+    out, i, n = [], 0, len(sql)
+    while i < n:
+        ch = sql[i]
+        if ch in "'\"`[":
+            end, j = ("]" if ch == "[" else ch), i + 1
+            while j < n:
+                if sql[j] == end:
+                    if end != "]" and sql[j + 1 : j + 2] == end:  # doubled quote: still inside
+                        j += 2
+                        continue
+                    break
+                j += 1
+            token = sql[i : j + 1]
+            if ch == '"' and j < n:
+                token = "`" + token[1:-1].replace('""', '"').replace("`", "``") + "`"
+            out.append(token)
+            i = j + 1
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
 def precheck(sql: str) -> str:
     """Cheap rejection with a readable reason. Returns the cleaned single statement."""
     if not sql or not sql.strip():
@@ -181,7 +211,7 @@ def precheck(sql: str) -> str:
         )
     if _WRITE_WORDS.search(stmt):
         raise PolicyViolation("Query contains a keyword that modifies state.")
-    return stmt
+    return quote_identifiers(stmt)
 
 
 def make_authorizer(policy: Policy, log: list[tuple[str, str]] | None = None):

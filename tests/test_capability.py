@@ -155,6 +155,12 @@ def test_a_runaway_join_is_stopped(db):
     assert "100ms budget" in text(r)
 
 
-def test_a_hidden_column_and_a_missing_one_get_the_same_answer(db):
-    hidden, missing = run(cap(db), q("select password_hash from customers"), q("select nothing_here from customers"))
+@pytest.mark.parametrize("name", ["{}", '"{}"', "`{}`", "[{}]", 'customers."{}"'])
+def test_a_hidden_column_and_a_missing_one_get_the_same_answer(db, name):
+    hidden, missing = run(cap(db), *(q(f"select {name.format(c)} from customers") for c in ("password_hash", "nothing_here")))
     assert text(hidden) == text(missing) and hidden.outcome == missing.outcome == "retried"
+
+
+def test_a_quoted_name_still_reads_an_allowed_column(db):
+    [r] = run(cap(db), q('select "name" from "customers" where city = \'Oslo\' limit 1'))
+    assert r.outcome == "success" and "name0001" in text(r)

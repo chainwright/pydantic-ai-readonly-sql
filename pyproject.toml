@@ -1,6 +1,6 @@
 [project]
 name = "pydantic-ai-readonly-sql"
-version = "0.1.0"
+version = "0.1.1"
 description = "Read-only SQL capability for Pydantic AI. Tables and columns enforced by the database, budgets that cover a whole code mode run."
 readme = "README.md"
 license = "MIT"
