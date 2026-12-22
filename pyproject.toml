@@ -1,0 +1,19 @@
+[project]
+name = "pydantic-ai-readonly-sql"
+version = "0.1.0"
+description = "Read-only SQL capability for Pydantic AI. Tables and columns enforced by the database, budgets that cover a whole code mode run."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Elite Product LLC" }]
+dependencies = ["pydantic-ai-slim>=2.80", "typing-extensions"]
+
+[project.optional-dependencies]
+test = ["pytest", "pydantic-ai-harness[codemode]"]
+
+[project.entry-points."pydantic_ai.capabilities"]
+ReadOnlySQL = "pydantic_ai_readonly_sql:ReadOnlySQL"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
