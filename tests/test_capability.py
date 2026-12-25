@@ -145,9 +145,15 @@ def test_loads_from_a_spec(db):
                     custom_capability_types=[ReadOnlySQL])
 
 
-def test_row_cap_is_reported(db):
-    (r,) = run(cap(db, max_rows=10), q("select id from customers limit 500"))
-    assert len(r.content["rows"]) == 10 and r.content["truncated"] is True
+def test_a_result_over_the_row_cap_is_refused_whole(db):
+    over, exact = run(cap(db, max_rows=10), q("select id from customers limit 11"), q("select id from customers limit 10"))
+    assert over.outcome == "retried" and "More than 10 rows match" in text(over)
+    assert len(exact.content["rows"]) == 10
+
+
+def test_a_program_cannot_total_part_of_a_table_without_noticing(db):
+    (r,) = run(cap(db), "sum([x[0] for x in (await sql_query(sql='select id from customers'))['rows']])", code=True)
+    assert r.outcome == "retried" and "More than 200 rows match" in text(r)
 
 
 def test_a_runaway_join_is_stopped(db):

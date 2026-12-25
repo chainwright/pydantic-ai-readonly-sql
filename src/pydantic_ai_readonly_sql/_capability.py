@@ -19,8 +19,6 @@ from ._policy import Policy, PolicyViolation
 class SqlResult(TypedDict):
     columns: list[str]
     rows: list[list[Any]]
-    truncated: bool
-    """True when more rows matched than were returned."""
 
 
 @dataclass
@@ -46,7 +44,7 @@ class ReadOnlySQL(AbstractCapability[Any]):
     denied_columns: Sequence[str] = ()
     """Columns that never leave the database, as `table.column`."""
     max_rows: int = 200
-    """Rows returned by one query."""
+    """Rows one query may return. A query that matches more gets an error, never the first part of the answer."""
     timeout_ms: int = 2000
     """Time one query may take."""
     max_queries_per_run: int = 50
@@ -62,7 +60,8 @@ class ReadOnlySQL(AbstractCapability[Any]):
     def get_instructions(self) -> str:
         return (
             "You can read a SQLite database with sql_query. Call describe_schema first: tables and columns it does not "
-            "list are not available. Results are limited for the whole run, so aggregate in SQL instead of fetching rows."
+            "list are not available. Results are limited for the whole run, so aggregate in SQL instead of fetching rows. "
+            f"A query that matches more than {self.max_rows} rows returns an error and no rows."
         )
 
     def get_toolset(self) -> FunctionToolset[Any]:
@@ -92,6 +91,13 @@ class ReadOnlySQL(AbstractCapability[Any]):
                 r = guarded.query(sql)
             except PolicyViolation as e:
                 raise ModelRetry(str(e)) from None
+            if r.truncated:
+                # In code mode the rows go to a program, not to the model. A flag beside them is easy for the program to
+                # drop, and then a total over the first rows reads like the real one.
+                raise ModelRetry(
+                    f"More than {self.max_rows} rows match, so nothing was returned. "
+                    "Compute the answer in SQL, or page with ORDER BY and LIMIT."
+                )
             size = len(json.dumps(r.rows, default=str, ensure_ascii=False))
             with spent.lock:
                 left = self.max_chars_per_run - spent.chars
@@ -101,6 +107,6 @@ class ReadOnlySQL(AbstractCapability[Any]):
                         "Aggregate or select fewer columns."
                     )
                 spent.chars += size
-            return SqlResult(columns=r.columns, rows=r.rows, truncated=r.truncated)
+            return SqlResult(columns=r.columns, rows=r.rows)
 
         return FunctionToolset([describe_schema, sql_query])

@@ -37,7 +37,11 @@ Drop `CodeMode()` and the agent sees `sql_query` and `describe_schema` as ordina
 | Page through a table, or pack it into one row with `group_concat` | `max_chars_per_run` (50,000), counted over the whole run |
 | Hold a core with a runaway join | `timeout_ms` (2,000) |
 
-`max_rows` (200) caps one query, and the result says when it was cut. Every run starts with a fresh budget.
+Every run starts with a fresh budget.
+
+## Too many rows is an error
+
+A query that matches more than `max_rows` (200) returns an error and no rows. Until 0.2.0 it returned the first 200 with `truncated: true`. In code mode that flag goes to the program the model wrote, not to the model, and a program can ignore it. Over 5,000 orders with a median of 259.95, a five-line program took the 200 rows it got and handed the model 19.95, with nothing to say the data was cut. Now the call fails inside the program and the model reads why.
 
 ## Try it
 
@@ -50,7 +54,7 @@ Asked which city spent the most, Claude Haiku 5.5 read the schema and then wrote
 
 ## Tests
 
-From a clone, `uv run --extra test pytest` runs 27 tests in about a second. Pydantic AI, code mode's interpreter and SQLite are the real ones; the calls a hostile model would make are written out by hand. I also broke the protections one at a time, thirteen of them, and each break fails at least one test.
+From a clone, `uv run --extra test pytest` runs 28 tests in about a second. Pydantic AI, code mode's interpreter and SQLite are the real ones; the calls a hostile model would make are written out by hand. I also broke the protections one at a time, fourteen of them, and each break fails at least one test.
 
 ## Limits
 
