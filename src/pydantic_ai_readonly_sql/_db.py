@@ -33,9 +33,11 @@ class Guarded:
             raise FileNotFoundError(f"No database at {self.db_path}")
 
     def _connect(self, log: list) -> sqlite3.Connection:
-        # mode=ro is enforced by SQLite. Even a bug above this line cannot write.
+        # mode=ro covers this file only. SQL that gets as far as ATTACH could still write to another
+        # file, so attaching is off twice: by this limit and by the authorizer.
         uri = f"file:{self.db_path}?mode=ro"
         conn = sqlite3.connect(uri, uri=True, timeout=1.0)
+        conn.setlimit(sqlite3.SQLITE_LIMIT_ATTACHED, 0)
         conn.set_authorizer(make_authorizer(self.policy, log))
         return conn
 

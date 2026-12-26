@@ -10,8 +10,9 @@ from a naive scanner. Text inspection is a guess about what SQLite will do.
 
 This module does not guess. It uses two mechanisms that sit *below* the SQL text:
 
-1. **A read-only connection** (`file:...?mode=ro`). Writes are refused by SQLite
-   itself, not by us. Nothing we get wrong in Python can turn this into a write.
+1. **A read-only connection** (`file:...?mode=ro`). Writes to this file are refused by
+   SQLite itself, not by us. It says nothing about other files: `ATTACH` opens those
+   for writing, so attaching is switched off with `SQLITE_LIMIT_ATTACHED`.
 
 2. **SQLite's authorizer callback** (`set_authorizer`). SQLite invokes it for every
    table and column the statement actually touches during preparation, including

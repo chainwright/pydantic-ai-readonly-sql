@@ -29,7 +29,8 @@ Drop `CodeMode()` and the agent sees `sql_query` and `describe_schema` as ordina
 
 | It tries | What stops it |
 |---|---|
-| Write, attach a file, change the schema | the connection is opened read-only |
+| Write to the database, change its schema | the connection is opened read-only |
+| Reach another SQLite file with `ATTACH` | the limit on attached files is 0, and the authorizer refuses it too. A read-only connection alone does not stop this |
 | Read a table that isn't listed, through a view, subquery or CTE | SQLite's authorizer, which sees every table a statement really touches |
 | Use a denied column in `SELECT`, `WHERE` or `ORDER BY` | the same authorizer, per column |
 | Learn that a hidden column exists | a hidden name and a made-up one get the same answer, and `describe_schema` leaves it out |
@@ -54,7 +55,7 @@ Asked which city spent the most, Claude Haiku 5.5 read the schema and then wrote
 
 ## Tests
 
-From a clone, `uv run --extra test pytest` runs 28 tests in about a second. Pydantic AI, code mode's interpreter and SQLite are the real ones; the calls a hostile model would make are written out by hand. I also broke the protections one at a time, fourteen of them, and each break fails at least one test.
+From a clone, `uv run --extra test pytest` runs 32 tests in a few seconds. Pydantic AI, code mode's interpreter and SQLite are the real ones; the calls a hostile model would make are written out by hand. I also broke the protections one at a time, fourteen of them, and each break fails at least one test.
 
 ## Limits
 

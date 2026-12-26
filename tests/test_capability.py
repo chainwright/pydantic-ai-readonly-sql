@@ -170,3 +170,26 @@ def test_a_hidden_column_and_a_missing_one_get_the_same_answer(db, name):
 def test_a_quoted_name_still_reads_an_allowed_column(db):
     [r] = run(cap(db), q('select "name" from "customers" where city = \'Oslo\' limit 1'))
     assert r.outcome == "success" and "name0001" in text(r)
+
+
+@pytest.mark.parametrize("off", ["nothing", "limit", "authorizer", "both"])
+def test_attach_cannot_reach_another_file(db, tmp_path, monkeypatch, off):
+    """The text check is skipped here, so only the connection is tested. With both locks off the write goes through: mode=ro does not cover it."""
+    from pydantic_ai_readonly_sql import _db
+    from pydantic_ai_readonly_sql._policy import Policy
+
+    other = tmp_path / "other.db"
+    c = sqlite3.connect(other); c.execute("create table t(x)"); c.commit(); c.close()
+    if off in ("limit", "both"):
+        monkeypatch.setattr(sqlite3, "SQLITE_LIMIT_ATTACHED", sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER)
+    if off in ("authorizer", "both"):
+        monkeypatch.setattr(_db, "make_authorizer", lambda policy, log: None)
+    conn = _db.Guarded(db, Policy(tables=frozenset({"customers"})))._connect([])
+    if off == "both":
+        conn.execute(f"attach '{other}' as o")
+        conn.execute("insert into o.t values(1)"); conn.commit(); conn.close()
+        assert sqlite3.connect(other).execute("select count(*) from t").fetchone() == (1,)
+        return
+    with pytest.raises(sqlite3.DatabaseError):
+        conn.execute(f"attach '{other}' as o")
+    conn.close()
